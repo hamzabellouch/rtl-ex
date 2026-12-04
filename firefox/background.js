@@ -1,11 +1,13 @@
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || !tab.id) return;
 
-  // Avoid executing on restricted browser internal pages
+  // Avoid executing on restricted browser internal pages and add-on store
   if (tab.url && (
     tab.url.startsWith('about:') ||
     tab.url.startsWith('moz-extension://') ||
-    tab.url.startsWith('view-source:')
+    tab.url.startsWith('view-source:') ||
+    tab.url.startsWith('devtools://') ||
+    tab.url.startsWith('https://addons.mozilla.org/')
   )) {
     return;
   }

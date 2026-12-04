@@ -1,13 +1,19 @@
 chrome.action.onClicked.addListener(async (tab) => {
   if (!tab || !tab.id) return;
 
-  // Avoid executing on restricted browser internal pages
+  // Avoid executing on restricted browser internal pages and web stores
   if (tab.url && (
     tab.url.startsWith('chrome://') ||
     tab.url.startsWith('edge://') ||
+    tab.url.startsWith('brave://') ||
+    tab.url.startsWith('opera://') ||
+    tab.url.startsWith('vivaldi://') ||
+    tab.url.startsWith('devtools://') ||
     tab.url.startsWith('about:') ||
     tab.url.startsWith('chrome-extension://') ||
-    tab.url.startsWith('view-source:')
+    tab.url.startsWith('view-source:') ||
+    tab.url.startsWith('https://chromewebstore.google.com/') ||
+    tab.url.startsWith('https://chrome.google.com/webstore')
   )) {
     return;
   }

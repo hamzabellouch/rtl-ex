@@ -1,19 +1,54 @@
 (() => {
   const STYLE_ID = 'rtl-extension-custom-styles';
+
+  const sendBadgeMessage = (language) => {
+    if (!chrome.runtime?.id) return;
+    try {
+      const result = chrome.runtime.sendMessage({ language });
+      if (result && typeof result.catch === 'function') {
+        result.catch(() => {});
+      }
+    } catch (_) {}
+  };
+
+  const saveOriginalDir = (el) => {
+    if (el && el.dataset.rtlOrigDir === undefined) {
+      el.dataset.rtlOrigDir = el.hasAttribute('dir') ? el.getAttribute('dir') : '__none__';
+    }
+  };
+
+  const restoreDir = (el) => {
+    if (!el) return;
+    const orig = el.dataset.rtlOrigDir;
+    if (orig !== undefined) {
+      if (orig === '__none__') {
+        el.removeAttribute('dir');
+      } else if (orig.toLowerCase() === 'rtl') {
+        el.setAttribute('dir', 'ltr');
+      } else {
+        el.setAttribute('dir', orig);
+      }
+      delete el.dataset.rtlOrigDir;
+    } else {
+      el.setAttribute('dir', 'ltr');
+    }
+  };
+
   const isRTL =
     document.documentElement.dir === 'rtl' ||
     document.documentElement.getAttribute('dir')?.toLowerCase() === 'rtl' ||
     document.body?.dir === 'rtl' ||
     document.body?.getAttribute('dir')?.toLowerCase() === 'rtl' ||
-    window.getComputedStyle(document.documentElement).direction === 'rtl';
+    window.getComputedStyle(document.documentElement).direction === 'rtl' ||
+    (document.body && window.getComputedStyle(document.body).direction === 'rtl');
 
   if (!isRTL) {
-    // 1. Set RTL attributes on documentElement and body
+    // 1. Save original dir and set RTL on documentElement and body
+    saveOriginalDir(document.documentElement);
     document.documentElement.setAttribute('dir', 'rtl');
-    document.documentElement.dir = 'rtl';
     if (document.body) {
+      saveOriginalDir(document.body);
       document.body.setAttribute('dir', 'rtl');
-      document.body.dir = 'rtl';
     }
 
     // 2. Inject override stylesheet for stubborn websites (YouTube, Twitter, etc.)
@@ -39,7 +74,6 @@
         html[dir="rtl"] article,
         html[dir="rtl"] section {
           direction: rtl !important;
-          text-align: right !important;
         }
 
         /* 2. Text Containers, Paragraphs & Headings */
@@ -69,25 +103,23 @@
           text-align: right !important;
         }
 
-        /* 4. Universal Input-Groups & Button-Groups Border-Radius Inversion */
+        /* 4. Universal Input-Groups & Button-Groups Logical Border-Radius */
         html[dir="rtl"] [class*="input-group"] > :first-child,
         html[dir="rtl"] [class*="btn-group"] > :first-child,
         html[dir="rtl"] [class*="button-group"] > :first-child,
-        html[dir="rtl"] [class*="search"] > :first-child,
         html[dir="rtl"] [role="group"] > :first-child,
         html[dir="rtl"] .join > :first-child {
-          border-top-left-radius: 0 !important;
-          border-bottom-left-radius: 0 !important;
+          border-start-end-radius: 0 !important;
+          border-end-end-radius: 0 !important;
         }
 
         html[dir="rtl"] [class*="input-group"] > :last-child,
         html[dir="rtl"] [class*="btn-group"] > :last-child,
         html[dir="rtl"] [class*="button-group"] > :last-child,
-        html[dir="rtl"] [class*="search"] > :last-child,
         html[dir="rtl"] [role="group"] > :last-child,
         html[dir="rtl"] .join > :last-child {
-          border-top-right-radius: 0 !important;
-          border-bottom-right-radius: 0 !important;
+          border-start-start-radius: 0 !important;
+          border-end-start-radius: 0 !important;
         }
 
         /* 5. Connected Sibling Inputs & Action Buttons (e.g. input + button) */
@@ -139,17 +171,11 @@
       (document.head || document.documentElement).appendChild(styleEl);
     }
 
-    chrome.runtime.sendMessage({
-      language: { direction: 'RTL', backgroundColor: '#4caf50' },
-    });
+    sendBadgeMessage({ direction: 'RTL', backgroundColor: '#4caf50' });
   } else {
-    // Restore LTR
-    document.documentElement.setAttribute('dir', 'ltr');
-    document.documentElement.dir = 'ltr';
-    if (document.body) {
-      document.body.setAttribute('dir', 'ltr');
-      document.body.dir = 'ltr';
-    }
+    // Restore original dir or LTR
+    restoreDir(document.documentElement);
+    restoreDir(document.body);
 
     // Remove injected style sheet
     const styleEl = document.getElementById(STYLE_ID);
@@ -157,9 +183,7 @@
       styleEl.remove();
     }
 
-    chrome.runtime.sendMessage({
-      language: { direction: '', backgroundColor: '#0000' },
-    });
+    sendBadgeMessage({ direction: '', backgroundColor: [0, 0, 0, 0] });
   }
 })();
 

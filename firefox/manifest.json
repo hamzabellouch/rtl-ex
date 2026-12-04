@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "RTL",
-  "version": "1.0.1",
+  "version": "1.5.0",
   "description": "rtl-extension detects and toggles the language direction : ('rtl'/'ltr') of any site.",
   "icons": {
     "32": "images/rtl-toggle.png",
